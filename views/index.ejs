@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Appointment System</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f9;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      background: #4c53af;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    button {
+      padding: 10px 20px;
+      background-color: #4c53af;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 20px;
+    }
+    button:hover {
+      background-color: #3b4191;
+    }
+    footer {
+      background: #333;
+      color: white;
+      text-align: center;
+      padding: 10px 0;
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏥 CityCare Hospital</h1>
+  </header>
+
+  <main>
+    <% if (user) { %>
+      <h2>Welcome, <%= user.name %>!</h2>
+      <p>Your account has been created successfully.</p>
+      <form action="/patient-form">
+        <button type="submit">Go to Patient Form</button>
+      </form>
+    <% } else { %>
+      <h2>Welcome to CityCare Hospital Appointment System</h2>
+      <p>Book your appointment quickly and easily!</p>
+      <form action="/signup">
+        <button type="submit">Login to Book Appointment</button>
+      </form>
+    <% } %>
+  </main>
+
+  <footer>
+    <p>© 2025 CityCare Hospital. All rights reserved.</p>
+  </footer>
+</body>
+</html>
