@@ -1,37 +1,43 @@
 const express = require('express');
 const path = require('path');
-const app = express();
-const port = 3000;
 const session = require('express-session');
 const mongoose = require('mongoose');
-const User = require('./models/user');
 
+const User = require('./models/user');
+const Patient = require('./models/patient'); 
+const Doctor = require('./models/doctor');
+
+const app = express();
+const port = 3000;
+
+const Appointment = require('./models/appointment');
+// Session setup
 app.use(session({
   secret: 'citycare_secret_key',
   resave: false,
   saveUninitialized: true,
-  // In production: use a real session store and set cookie.secure when using HTTPS
 }));
 
+// MongoDB connection
 mongoose.connect('mongodb://127.0.0.1:27017/citycare', {
   useNewUrlParser: true,
   useUnifiedTopology: true,
-})
-  .then(() => console.log('MongoDB connected'))
+}).then(() => console.log('MongoDB connected'))
   .catch(err => console.log(err));
 
+// Middleware
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.set('view engine', 'ejs');
 
-// Make session user available in all views (minimal object)
+// Make session user available in all views
 app.use((req, res, next) => {
   res.locals.user = req.session.user;
   next();
 });
 
-// no-cache middleware for auth pages and error responses
+// No-cache middleware
 function noCache(req, res, next) {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.set('Pragma', 'no-cache');
@@ -39,121 +45,152 @@ function noCache(req, res, next) {
   next();
 }
 
-// Simple auth-check middleware
+// Auth check
 function ensureAuth(req, res, next) {
-  if (req.session && req.session.user) {
-    return next();
-  }
+  if (req.session && req.session.user) return next();
   return res.redirect('/login');
 }
 
+// ---------------- ROUTES ----------------
+
 // Home
 app.get('/', (req, res) => {
-  res.render('index.ejs');
+  res.render('index');
 });
 
-// Session status endpoint
-app.get('/session', (req, res) => {
-  res.json({
-    authenticated: !!(req.session && req.session.user),
-    user: req.session && req.session.user ? { id: req.session.user.id, name: req.session.user.name } : null
-  });
-});
+// Signup/Login
+app.get('/signup', noCache, (req, res) => res.render('signup', { error: null }));
+app.get('/login', noCache, (req, res) => res.render('login', { error: null }));
 
-// Signup page 
-app.get('/signup', noCache, (req, res) => {
-  if (req.session && req.session.user) return res.redirect('/');
-  res.render('signup.ejs', { error: null });
-});
-
-// Login page
-app.get('/login', noCache, (req, res) => {
-  if (req.session && req.session.user) return res.redirect('/');
-  res.render('login.ejs', { error: null });
-});
-
-// Login handler
-app.post('/user/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      res.set('Cache-Control', 'no-store');
-      return res.render('login.ejs', { error: 'Please provide email and password.' });
-    }
-
-    const user = await User.findOne({ email: email });
-    if (!user) {
-      res.set('Cache-Control', 'no-store');
-      return res.render('login.ejs', { error: 'Invalid email or password.' });
-    }
-    if (user.password !== password) {
-      res.set('Cache-Control', 'no-store');
-      return res.render('login.ejs', { error: 'Invalid email or password.' });
-    }
-
-    // store minimal info in session
-    req.session.user = { id: user._id.toString(), name: user.name, email: user.email };
-
-    // prevent caching the intermediate page, then replace history entry on client
-    res.set('Cache-Control', 'no-store');
-    return res.send(`<script>window.location.replace('/');</script>`);
-  } catch (error) {
-    console.error(error);
-    res.set('Cache-Control', 'no-store');
-    res.status(500).render('login.ejs', { error: 'Internal server error.' });
-  }
-});
-app.post("/patientinfo", async (req, res) => {
-  
-});
-
-// Signup handler
 app.post('/user/signup', async (req, res) => {
   try {
     const { name, age, gender, address, phone, email, password } = req.body;
-    if (!name || !email || !password) {
-      res.set('Cache-Control', 'no-store');
-      return res.render('signup.ejs', { error: 'Please fill in name, email and password.' });
-    }
+    if (!name || !email || !password) return res.render('signup', { error: 'Fill name, email & password' });
 
     const existing = await User.findOne({ email });
-    if (existing) {
-      res.set('Cache-Control', 'no-store');
-      return res.render('signup.ejs', { error: 'Email already registered. Please login.' });
-    }
+    if (existing) return res.render('signup', { error: 'Email already registered' });
 
-    // Create and save user (plaintext password for now)
     const newUser = new User({ name, age, gender, address, phone, email, password });
     await newUser.save();
-
-    // store minimal info in session
-    req.session.user = { id: newUser._id.toString(), name: newUser.name, email: newUser.email };
-
-    res.set('Cache-Control', 'no-store');
-    return res.send(`<script>window.location.replace('/');</script>`);
-  } catch (error) {
-    console.error(error);
-    res.set('Cache-Control', 'no-store');
-    res.status(500).render('signup.ejs', { error: 'Internal server error.' });
+    req.session.user = { id: newUser._id, name: newUser.name, email: newUser.email };
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    res.render('signup', { error: 'Server error' });
   }
 });
 
-// Logout
+app.post('/user/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email });
+    if (!user || user.password !== password) return res.render('login', { error: 'Invalid credentials' });
+
+    req.session.user = { id: user._id, name: user.name, email: user.email };
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    res.render('login', { error: 'Server error' });
+  }
+});
+
 app.get('/logout', (req, res) => {
   req.session.destroy(err => {
-    if (err) {
-      console.error('Session destroy error:', err);
-    }
     res.clearCookie('connect.sid');
     res.redirect('/');
   });
 });
-app.get("/symptoms", (req, res) => {
-  res.render("patient-form");
+
+// Patient form page
+app.get('/symptoms', ensureAuth, (req, res) => res.render('patient-form'));
+
+// Submit patient info
+app.post("/patientinfo", ensureAuth, async (req, res) => {
+  try {
+    const { name, age, gender, address, phone } = req.body;
+    let { symptoms } = req.body;
+
+    // Convert comma-separated string to array
+    if (typeof symptoms === "string") {
+      symptoms = symptoms.split(",").map(s => s.trim()).filter(s => s);
+    } else if (!Array.isArray(symptoms)) {
+      symptoms = [];
+    }
+
+    const patient = new Patient({
+      name, age, gender, address, phone, symptoms,
+      createdBy: req.session.user.id
+    });
+
+    await patient.save();
+    res.redirect('/'); // redirect to home after submission
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+app.get('/suggest-doctors', ensureAuth, async (req, res) => {
+  try {
+    const patient = await Patient.findOne({ createdBy: req.session.user.id }).sort({ createdAt: -1 });
+
+    if (!patient) {
+      return res.render('appointment', { doctors: [], error: 'No patient information found. Please submit your symptoms first.' });
+    }
+
+    const matchedDoctors = await Doctor.find({
+      symptomsTreated: { $in: patient.symptoms },
+      available: true
+    });
+
+    res.render('appointment', {
+      doctors: matchedDoctors,
+      error: matchedDoctors.length === 0 ? 'No doctors found for your symptoms.' : null
+    });
+
+  } catch (err) {
+    console.error('Suggest doctor error:', err);
+    res.status(500).render('appointment', { doctors: [], error: 'Server error. Please try again later.' });
+  }
+});
+
+// ---------------- Book appointment ----------------
+app.post('/book-appointment', ensureAuth, async (req, res) => {
+  try {
+    const { doctorId } = req.body;
+
+    const patient = await Patient.findOne({ createdBy: req.session.user.id }).sort({ createdAt: -1 });
+    if (!patient) return res.status(400).json({ error: 'No patient information found. Submit symptoms first.' });
+
+    const newAppointment = new Appointment({
+      patientId: patient._id,
+      doctorId,
+      bookedBy: req.session.user.id
+    });
+
+    await newAppointment.save();
+
+    // After saving → Go to appointment list
+    return res.redirect('/appointments');
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 
+app.get('/appointments', ensureAuth, async (req, res) => {
+  try {
+    const appointments = await Appointment.find({ bookedBy: req.session.user.id })
+      .populate('doctorId', 'name specialization phone')
+      .populate('patientId', 'name age gender');
 
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+    res.render('viewsappointment', { appointments }); // no .ejs extension
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Server error');
+  }
 });
+
+// Server start
+app.listen(port, () => console.log(`Server running at http://localhost:${port}`));

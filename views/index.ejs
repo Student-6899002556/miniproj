@@ -35,12 +35,12 @@
         </div>
 
         <div class="hidden md:flex items-center space-x-8">
-          <a href="#features" class="text-gray-600 hover:text-blue-600 transition">Features</a>
+          <a href="/appointments" class="text-gray-600 hover:text-blue-600 transition">View appointnments</a>
           <a href="#how-it-works" class="text-gray-600 hover:text-blue-600 transition">How It Works</a>
 
           <% if (user) { %>
             <a href="/logout" class="text-gray-600 hover:text-blue-600 transition">Logout</a>
-            <a href="/patient-form/" class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition">Book Appointment</a>
+            <a href="/suggest-doctors" class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition">Book Appointment</a>
           <% } else { %>
             <a href="/login" class="text-gray-600 hover:text-blue-600 transition">Login</a>
             <a href="/signup" class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition">Sign In</a>
@@ -63,7 +63,7 @@
         <a href="#features" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">Features</a>
         <a href="#how-it-works" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">How It Works</a>
         <% if (user) { %>
-          <a href="/patient-form/" class="block px-3 py-2 bg-blue-600 text-white rounded">Book Appointment</a>
+          <a href="/suggest-doctors" class="block px-3 py-2 bg-blue-600 text-white rounded">Book Appointment</a>
           <a href="/symtoms" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">Symtoms</a>
           <a href="/logout" class="block px-3 py-2 text-gray-700 hover:bg-gray-100 rounded">Logout</a>
         <% } else { %>
@@ -91,7 +91,7 @@
 
       <div class="flex flex-col sm:flex-row gap-4 justify-center">
         <% if (user) { %>
-          <a href="/patient-form/" class="bg-white text-blue-600 font-semibold px-8 py-4 rounded-lg hover:bg-gray-100 transition text-lg">
+          <a href="/suggest-doctors" class="bg-white text-blue-600 font-semibold px-8 py-4 rounded-lg hover:bg-gray-100 transition text-lg">
             Book Appointment
           </a>
           <a href="/symptoms" class="border-2 border-white text-white font-semibold px-8 py-4 rounded-lg hover:bg-white hover:text-blue-600 transition text-lg">
